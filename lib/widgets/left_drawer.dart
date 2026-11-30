@@ -72,7 +72,8 @@ class LeftDrawer extends StatelessWidget {
           ListTile(
             leading: const Icon(Icons.add_photo_alternate_outlined),
             title: const Text('Tambah Foto Gallery'),
-            onTap: () {
+            onTap: () async {
+              if (!await ensureLoggedIn(context) || !context.mounted) return;
               final navigator = Navigator.of(context);
               navigator.pop();
               navigator.pushReplacement(

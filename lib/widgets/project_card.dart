@@ -51,6 +51,7 @@ class ItemCard extends StatelessWidget {
             );
           }
           if (item.name == 'Tambah Foto Gallery') {
+            if (!await ensureLoggedIn(context) || !context.mounted) return;
             Navigator.push(
               context,
               MaterialPageRoute(builder: (context) => const GalleryFormPage()),

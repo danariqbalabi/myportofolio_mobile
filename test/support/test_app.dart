@@ -27,7 +27,7 @@ Widget testApp({
             return http.Response(
               jsonEncode({
                 ...jsonDecode(request.body) as Map<String, dynamic>,
-                'id': 'project-id',
+                'id': request.url.path.endsWith('/gallery/') ? 1 : 'project-id',
               }),
               201,
             );

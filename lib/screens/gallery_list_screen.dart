@@ -4,6 +4,8 @@ import 'package:myportofolio_mobile/models/gallery_item.dart';
 import 'package:myportofolio_mobile/services/api_client.dart';
 import 'package:myportofolio_mobile/screens/gallery_detail_screen.dart';
 import 'package:myportofolio_mobile/widgets/left_drawer.dart';
+import 'package:myportofolio_mobile/widgets/auth_guard.dart';
+import 'package:myportofolio_mobile/screens/gallery_form.dart';
 
 class GalleryListScreen extends StatefulWidget {
   const GalleryListScreen({super.key});
@@ -33,10 +35,26 @@ class _GalleryListScreenState extends State<GalleryListScreen> {
     }
   }
 
+  Future<void> _openForm() async {
+    if (!await ensureLoggedIn(context) || !mounted) return;
+    await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const GalleryFormPage(returnToList: true),
+      ),
+    );
+    if (mounted) await _reload();
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Gallery')),
     drawer: const LeftDrawer(),
+    floatingActionButton: FloatingActionButton(
+      onPressed: _openForm,
+      tooltip: 'Tambah Foto Gallery',
+      child: const Icon(Icons.add_photo_alternate),
+    ),
     body: FutureBuilder<List<GalleryItem>>(
       future: _galleryFuture,
       builder: (context, snapshot) {
