@@ -1,7 +1,7 @@
 name: CI
 on:
   push:
-    branches: [main, tutorial/10-integrasi-backend]
+    branches: [main, tutorial/10-integrasi-backend, tugas/9-integrasi-gallery]
   pull_request:
   workflow_dispatch:
 
