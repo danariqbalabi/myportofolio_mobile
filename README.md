@@ -1,6 +1,8 @@
 # MyPortfolio Mobile
 
-Aplikasi portofolio pribadi berbasis Flutter untuk mata kuliah Pemrograman Berbasis Platform, Semester Gasal 2026/2027. Pengembangan dimulai dari halaman profil dan menu pada Tutorial 08, dilanjutkan navigasi dan formulir proyek pada Tutorial 09, serta formulir Gallery pada Tugas 8.
+[![CI](https://github.com/danariqbalabi/myportofolio_mobile/actions/workflows/main.yaml/badge.svg?branch=main)](https://github.com/danariqbalabi/myportofolio_mobile/actions/workflows/main.yaml)
+
+Aplikasi portofolio pribadi berbasis Flutter untuk mata kuliah Pemrograman Berbasis Platform, Semester Gasal 2026/2027. Pengembangan dimulai dari halaman profil dan menu pada Tutorial 08, dilanjutkan navigasi dan formulir proyek pada Tutorial 09, formulir Gallery pada Tugas 8, serta integrasi API Django, autentikasi token, dan CI/CD pada Tutorial 10 dan Assignment 9.
 
 | Identitas | Keterangan |
 | --- | --- |
@@ -9,11 +11,12 @@ Aplikasi portofolio pribadi berbasis Flutter untuk mata kuliah Pemrograman Berba
 | Kelas | PBP-A |
 | Repositori | [myportofolio_mobile](https://github.com/danariqbalabi/myportofolio_mobile) |
 | Branch Tugas 8 | `tugas/8-form-gallery` |
+| Branch Assignment 9 | `tugas/9-integrasi-gallery` |
 
 ## Fitur aplikasi
 
 - Tiga kartu identitas untuk NPM, nama, dan kelas, beserta sambutan personal.
-- Empat kartu aksi dengan ikon, warna berbeda, dan SnackBar sesuai tombol yang ditekan.
+- Lima kartu aksi berikon untuk melihat Projects, melihat Gallery, menambah proyek, menambah foto, dan logout.
 - Drawer bersama untuk Home, Add Project, dan Tambah Foto Gallery.
 - Form proyek dengan validasi dan dialog ringkasan.
 - Form Gallery dengan validasi judul, tahun, gambar, kategori, dan lokasi, serta input caption dan featured.
@@ -21,12 +24,13 @@ Aplikasi portofolio pribadi berbasis Flutter untuk mata kuliah Pemrograman Berba
 
 | Kartu aksi | Warna | Perilaku |
 | --- | --- | --- |
-| Lihat Proyek | Biru `#1D4ED8` | Menampilkan SnackBar |
+| Lihat Proyek | Biru `#1D4ED8` | Membuka daftar dan detail Projects dari Django |
+| Lihat Gallery | Cyan `#0E7490` | Membuka daftar Gallery publik |
 | Tambah Proyek | Hijau `#047857` | Menampilkan SnackBar dan membuka form proyek |
 | Tambah Foto Gallery | Ungu `#7E22CE` | Menampilkan SnackBar dan membuka form Gallery |
-| Logout | Merah `#B91C1C` | Menampilkan SnackBar |
+| Logout | Merah `#B91C1C` | Mencabut token dan menutup sesi lokal |
 
-Pada tahap ini, isian formulir ditampilkan dalam dialog dan dikelola selama halaman aktif. Integrasi penyimpanan ke API Django merupakan tahap pengembangan berikutnya.
+Pada Assignment 9, daftar Projects dan Gallery diambil dari API Django. Form mengirim data menggunakan autentikasi token dan menampilkan konfirmasi berdasarkan respons server. Uraian Tugas 8 di bawah mencatat tahap form lokal sebelum integrasi.
 
 ## Setup dan menjalankan
 
@@ -35,10 +39,11 @@ Siapkan Git, Flutter SDK yang kompatibel dengan dependensi proyek, serta Dart se
 ```sh
 git clone https://github.com/danariqbalabi/myportofolio_mobile.git
 cd myportofolio_mobile
-git switch tugas/8-form-gallery
+git switch tugas/9-integrasi-gallery
 flutter pub get
+dart run build_runner build --delete-conflicting-outputs
 flutter doctor
-flutter run -d chrome
+flutter run -d chrome --dart-define=API_BASE_URL=https://danar-iqbal-myportofolio.pws.cs.ui.ac.id
 ```
 
 Untuk salinan lokal yang sudah tersedia, pindah ke branch tersebut dan jalankan `flutter pub get` sebelum menjalankan aplikasi. Untuk Android, lihat perangkat yang tersedia, lalu gunakan ID perangkat tujuan.
@@ -143,6 +148,122 @@ flutter build web --no-wasm-dry-run -O1
 ```
 
 Opsi `-O1` mengurangi tingkat optimasi JavaScript, sedangkan `--no-wasm-dry-run` melewati kompilasi uji WebAssembly. Hasil build tersimpan di `build/web/` yang diabaikan Git.
+
+## Integrasi backend dan CI/CD — Assignment 9
+
+Gallery sekarang mengambil data dari Django dan mengirim form yang valid melalui POST terautentikasi. Bagian Implementasi Tugas 8 di atas mencatat perilaku form pada tahap sebelum integrasi.
+
+### Backend dan hak akses
+
+- Repositori backend tersedia di [myportofolio Django](https://github.com/danariqbalabi/myportofolio).
+- API Gallery deploy tersedia di [endpoint Gallery](https://danar-iqbal-myportofolio.pws.cs.ui.ac.id/api/v1/gallery/).
+- Daftar dan detail Gallery dapat dibaca publik. Penambahan foto mengikuti permission backend dan memerlukan akun superuser.
+- User biasa dapat memberi star, Editor dapat mengubah data, dan superuser dapat menambah serta menghapus data sesuai aturan backend. Antarmuka Gallery Flutter pada tugas ini menyediakan baca dan tambah.
+- Login menukar username dan password menjadi token melalui `POST /api/v1/auth/token/`. Logout memanggil `POST /api/v1/auth/logout/` untuk mencabut token. Token disimpan di memori `AuthState`.
+
+### Menjalankan integrasi
+
+Dari repo Flutter, jalankan langkah berikut setelah memilih branch Assignment 9.
+
+```sh
+git switch tugas/9-integrasi-gallery
+flutter pub get
+dart run build_runner build --delete-conflicting-outputs
+flutter run -d chrome --dart-define=API_BASE_URL=https://danar-iqbal-myportofolio.pws.cs.ui.ac.id
+```
+
+Untuk Django lokal, siapkan dependensi dan database di repo backend, lalu jalankan server.
+
+```sh
+python -m pip install -r requirements.txt
+python manage.py migrate
+python manage.py runserver
+```
+
+Jalankan Flutter dari terminal lain sesuai target perangkat.
+
+```sh
+# Chrome dengan backend lokal
+flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:8000
+
+# Emulator Android dengan backend lokal
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000
+
+# APK release dengan backend deploy
+flutter build apk --release --dart-define=API_BASE_URL=https://danar-iqbal-myportofolio.pws.cs.ui.ac.id
+```
+
+`API_BASE_URL` didefinisikan di `lib/config.dart`. Nilai defaultnya adalah `http://10.0.2.2:8000`. Backend perlu mengizinkan origin Flutter Web melalui CORS dan host lokal melalui `ALLOWED_HOSTS`. Akun untuk backend lokal dan deploy mengikuti database masing-masing. Gunakan akun pemilik saat mencoba menambah Gallery.
+
+Model baru atau perubahan anotasi membutuhkan pengulangan code generation. Berkas `*.g.dart` dibuat secara lokal dan pada CI. Polanya tercantum di `.gitignore` serta pengecualian analyzer.
+
+### Struktur tambahan
+
+```text
+lib/
+  config.dart
+  models/
+    project.dart
+    gallery_item.dart
+  services/
+    api_client.dart
+    auth_state.dart
+  screens/
+    login_screen.dart
+    project_list_screen.dart
+    project_detail_screen.dart
+    gallery_list_screen.dart
+    gallery_detail_screen.dart
+  widgets/
+    auth_guard.dart
+test/
+  gallery_item_test.dart
+  gallery_api_test.dart
+  gallery_list_test.dart
+  gallery_submission_test.dart
+.github/
+  workflows/
+    main.yaml
+```
+
+`ApiClient` dan `AuthState` tersedia melalui `MultiProvider` pada root aplikasi. `getGallery()` mengambil daftar publik, sedangkan `createGallery()` mengirim JSON dengan header `Authorization: Token <key>`. ID integer dan field star bersifat read-only pada payload Flutter, sehingga dikecualikan dari `toJson()`.
+
+`GalleryListScreen` menyimpan Future pada `initState()` dan menampilkan loading, error dengan tombol Coba Lagi, empty state, serta daftar yang mendukung pull-to-refresh. Mengetuk kartu membuka detail dengan seluruh field dan gambar. Path gambar lokal diubah menjadi URL terhadap backend.
+
+Kartu serta drawer Lihat Gallery membuka daftar tanpa login. Aksi Tambah Foto Gallery memakai `ensureLoggedIn(context)`. Simpan memvalidasi input, mengambil token, lalu melakukan POST. Tombol dinonaktifkan selama pengiriman. Konfirmasi menggunakan nilai yang dikembalikan server. Lihat Gallery membawa pengguna ke daftar yang dimuat ulang.
+
+Pada HTTP 401, form menghapus sesi lokal dan meminta login ulang sambil mempertahankan input. HTTP 400, 403, dan kegagalan lain menampilkan SnackBar. Logout membersihkan token lokal melalui `finally`, termasuk ketika permintaan pencabutan token gagal.
+
+### Pemeriksaan Assignment 9
+
+```sh
+dart run build_runner build --delete-conflicting-outputs
+dart format --output=none --set-exit-if-changed lib test
+flutter analyze
+flutter test
+```
+
+Pada 30 November 2026, code generation berhasil, formatter memeriksa 30 berkas tanpa perubahan, analyzer menghasilkan **No issues found**, dan **42 tes lolos**. Cakupan mencakup model JSON, payload tanpa field read-only, header token, daftar publik, loading/empty/Retry/refresh, detail, login guard, POST sukses, refresh daftar, penanganan 400/401/403/500, dan request yang masih berlangsung ketika halaman ditutup.
+
+GET ke endpoint Gallery deploy menghasilkan HTTP 200 dengan lima entri saat pemeriksaan. Alur POST nyata dari Flutter ke database deploy dan pencabutan token melalui Django Admin belum diverifikasi dalam pemeriksaan tersebut. Skenario pengujian manual berikut dapat digunakan.
+
+1. Buka Lihat Gallery sebagai guest, buka detail, lalu coba refresh.
+2. Pilih Tambah Foto Gallery dan login sebagai pemilik. Kirim data valid.
+3. Pilih Lihat Gallery setelah konfirmasi. Periksa bahwa entri baru juga muncul pada website Django.
+4. Coba akun tanpa hak tambah untuk memeriksa pesan penolakan.
+5. Untuk menguji 401, login, cabut token akun uji melalui Django Admin, lalu kirim form. Aplikasi harus meminta login ulang dengan isian yang tetap tersedia.
+6. Logout dan pastikan aksi tambah meminta login lagi.
+
+### Pipeline dan artifact APK
+
+Workflow `.github/workflows/main.yaml` berjalan pada push ke branch yang didaftarkan, pull request, serta pemicu manual.
+
+- Job `build` menggunakan `very_good_workflows` untuk pemasangan dependensi, code generation melalui langkah setup, pemeriksaan format, static analysis, tes beserta coverage. Ambang coverage dikonfigurasi `0`, dan berkas hasil generator dikecualikan dari coverage.
+- Job `build_apk` memiliki `needs: build`. Job memasang Java dan Flutter, mengambil dependensi, menjalankan generator, membangun APK release, lalu mengunggah artifact `app-release-apk`.
+- Kedua job memakai Flutter 3.47.7 sesuai workflow. URL backend APK mengikuti repository variable `API_BASE_URL`, dengan fallback `http://10.0.2.2:8000`. Untuk APK yang mengakses backend deploy, isi variable tersebut dengan URL HTTPS backend.
+
+Run `main` pada commit `f04541b` telah menyelesaikan kedua job dengan sukses dan menghasilkan artifact `app-release-apk` saat audit 30 November 2026. Artifact dapat dibuka dari halaman run selama masa retensinya. [Hasil CI yang diperiksa](https://github.com/danariqbalabi/myportofolio_mobile/actions/runs/46419359540)
+
 
 ## Pertanyaan reflektif
 
@@ -257,6 +378,37 @@ Opsi `-O1` mengurangi tingkat optimasi JavaScript, sedangkan `--no-wasm-dry-run`
 
    Setelah validasi berhasil, `save()` memanggil `onSaved` untuk mengambil nilai setiap field. Nilai tersebut kemudian ditampilkan dalam dialog, termasuk featured yang dikelola melalui `setState()`.
 
+### Assignment 9
+
+1. **Pemodelan JSON dengan anotasi**
+
+   `@JsonSerializable(fieldRename: FieldRename.snake)` menghasilkan pemetaan yang konsisten antara nama Dart seperti `starCount` dan nama JSON DRF seperti `star_count`. `GalleryItem.fromJson()` serta `toJson()` memusatkan aturan pertukaran data dan default field opsional sehingga kode widget cukup menggunakan model bertipe.
+
+   `@JsonKey(includeToJson: false)` pada `id` mencegah ID yang ditetapkan server ikut terkirim dalam POST. Aturan yang sama dipakai pada informasi star yang read-only. Contoh bug yang dicegah adalah widget menyusun payload dengan kunci `starCount` atau mengirim ID dari entri lama ketika membuat foto baru. Generator menjaga penamaan sesuai anotasi, sedangkan backend tetap bertanggung jawab memvalidasi input.
+
+2. **FutureBuilder dan penanganan respons gagal**
+
+   Future untuk daftar dibuat di `initState()` agar request dimulai ketika state halaman dibuat. Jika pemanggilan `getGallery()` ditulis langsung di `build()`, rebuild akibat perubahan UI dapat memulai request berulang. Saat refresh, kode sengaja membuat Future baru, menyimpannya melalui `setState()`, lalu `FutureBuilder` memperbarui tampilannya.
+
+   `ApiClient` melempar `ApiException` untuk HTTP non-2xx agar pemanggil mendapat status kegagalan yang jelas. Mengembalikan `null` akan menyulitkan pembedaan antara daftar kosong, autentikasi kedaluwarsa, validasi yang ditolak, atau server gagal. Pada Gallery, status 401 memicu pembersihan sesi dan login ulang, sedangkan kegagalan lain menghasilkan pesan yang sesuai.
+
+3. **SessionAuthentication dan TokenAuthentication**
+
+   `SessionAuthentication` mengenali pengguna melalui sesi Django yang terkait cookie browser. Request yang mengubah data dengan autentikasi sesi memerlukan pemeriksaan CSRF. Pendekatan ini tetap dipakai oleh halaman web Django yang memiliki alur login berbasis sesi.
+
+   `TokenAuthentication` mengenali pengguna melalui header `Authorization: Token <key>`. Flutter menyimpan token di memori `AuthState` setelah login dan menyertakannya pada POST. Token dicabut melalui endpoint logout. Transport HTTPS diperlukan ketika kredensial dan token dikirim ke backend deploy.
+
+   Keduanya tetap diaktifkan supaya klien Flutter dan halaman web Django bisa memakai API yang sama melalui mekanisme masing-masing. Permission server tetap menentukan aksi yang diizinkan setelah identitas pengguna dikenali. Pada Gallery, login sebagai user biasa belum memberikan hak menambah foto.
+
+4. **Job build, build_apk, dan berkas generator**
+
+   Job `build` menggunakan reusable workflow `very_good_workflows`. Pemeriksaannya meliputi format Dart, analisis statis, dan tes beserta coverage. Langkah setup menjalankan `build_runner` agar kode serialisasi tersedia sebelum analisis dan tes. Pada proyek ini, `min_coverage` bernilai 0 dan `*.g.dart` dikecualikan dari coverage.
+
+   Job `build_apk` menunggu `build` melalui `needs: build`. Job ini menyiapkan toolchain, mengambil dependensi, membuat kode serialisasi, membangun APK release dengan URL backend dari konfigurasi, dan mengunggah hasilnya sebagai `app-release-apk`.
+
+   Berkas `*.g.dart` diabaikan Git karena dihasilkan dari anotasi pada model dan dapat dibuat ulang. Sumber model dan dependency lockfile disimpan agar generator memperoleh masukan yang dapat ditelusuri. Setiap job yang memerlukan kode tersebut menjalankan generator setelah mengambil dependensi. Jika tahap ini terlewat, analisis atau build akan gagal karena fungsi serialisasi yang dirujuk belum tersedia.
+
+
 ## AI disclosure
 
 Proyek ini dikerjakan dengan bantuan **ChatGPT/Codex**. Rincian bantuan ditulis per tahap agar kontribusi AI dan keputusan pemilik proyek dapat ditelusuri melalui percakapan serta riwayat Git.
@@ -284,3 +436,13 @@ Strategi prompting dimulai dari memberikan PDF dan konteks kode, menanyakan peru
 Penjelasan AI perlu dicocokkan dengan kode karena dapat keliru tentang versi SDK, detail navigasi, atau cakupan pengujian. Hasil tes widget membantu memeriksa perilaku dan layout dalam kondisi yang diuji. Pengujian tersebut belum mencakup semua perangkat fisik. Jawaban reflektif ini merupakan draf berbantuan AI yang perlu dipahami dan ditinjau pemilik proyek.
 
 Log percakapan yang diberikan pemilik proyek tersedia pada [log Tugas 8](https://chatgpt.com/s/cx_6b03bca8f4448191b6374622770ba673).
+
+### Assignment 9
+
+Pada percakapan ini, ChatGPT/Codex membantu membaca ketentuan Assignment 9, menyusun tahapan implementasi dan commit, menarik perubahan dari main atas permintaan pemilik proyek, serta meninjau kode Gallery yang sudah tersedia. Pemeriksaan meliputi model, API client, autentikasi, navigasi, form, workflow, dan dokumentasi. AI juga menjalankan code generation, formatter, analyzer, dan tes yang tersedia, memeriksa status publik CI serta artifact APK, dan mencoba GET publik ke API deploy.
+
+Bantuan penulisan mencakup pembaruan setup integrasi, badge CI, penjelasan alur Gallery, serta draf empat jawaban reflektif Assignment 9. Pemilik proyek mengarahkan pilihan Gallery dan meminta dokumentasi melanjutkan Tugas 8. Riwayat implementasi dapat ditelusuri melalui Git.
+
+Strategi prompting menggunakan PDF sebagai acuan, meminta urutan pengerjaan, lalu meminta audit implementasi sebelum memperbarui README. Hasil dokumentasi dicocokkan dengan kode dan keluaran pemeriksaan. Pengujian dengan mock membantu memeriksa perilaku aplikasi, sementara penyimpanan nyata pada backend tetap perlu diperiksa melalui alur end-to-end. Draf jawaban reflektif perlu dipahami dan ditinjau oleh pemilik proyek.
+
+Log percakapan tersedia pada [log Assignment 9](https://chatgpt.com/s/cx_6b0d7141e2188191813966b0ec5cb18c).
