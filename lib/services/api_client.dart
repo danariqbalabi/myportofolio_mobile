@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:myportofolio_mobile/config.dart';
 import 'package:myportofolio_mobile/models/project.dart';
+import 'package:myportofolio_mobile/models/gallery_item.dart';
 
 class ApiException implements Exception {
   const ApiException(this.statusCode, this.message);
@@ -80,6 +81,41 @@ class ApiClient {
     if (token.isEmpty) throw const FormatException('Token kosong');
     return token;
   }
+
+  Future<List<GalleryItem>> getGallery() async {
+    final response = await _client
+        .get(
+          _uri('/api/v1/gallery/'),
+          headers: const {'Accept': 'application/json'},
+        )
+        .timeout(const Duration(seconds: 20));
+    _ensureSuccess(response);
+    final decoded =
+        jsonDecode(utf8.decode(response.bodyBytes)) as List<dynamic>;
+    return decoded
+        .map((item) => GalleryItem.fromJson(item as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<GalleryItem> createGallery(
+    GalleryItem item, {
+    required String token,
+  }) async {
+    final response = await _client
+        .post(
+          _uri('/api/v1/gallery/'),
+          headers: {..._jsonHeaders, 'Authorization': 'Token $token'},
+          body: jsonEncode(item.toJson()),
+        )
+        .timeout(const Duration(seconds: 20));
+    _ensureSuccess(response);
+    return GalleryItem.fromJson(
+      jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>,
+    );
+  }
+
+  String galleryImageUrl(String image) =>
+      Uri.parse(baseUrl).resolve(image).toString();
 
   Future<void> logout({required String token}) async {
     final response = await _client

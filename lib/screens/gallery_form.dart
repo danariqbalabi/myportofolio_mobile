@@ -1,8 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:myportofolio_mobile/widgets/left_drawer.dart';
+import 'package:provider/provider.dart';
+import 'package:myportofolio_mobile/models/gallery_item.dart';
+import 'package:myportofolio_mobile/services/api_client.dart';
+import 'package:myportofolio_mobile/services/auth_state.dart';
+import 'package:myportofolio_mobile/widgets/auth_guard.dart';
+import 'package:myportofolio_mobile/screens/gallery_list_screen.dart';
 
 class GalleryFormPage extends StatefulWidget {
-  const GalleryFormPage({super.key});
+  const GalleryFormPage({super.key, this.returnToList = false});
+
+  final bool returnToList;
 
   @override
   State<GalleryFormPage> createState() => _GalleryFormPageState();
@@ -17,6 +25,7 @@ class _GalleryFormPageState extends State<GalleryFormPage> {
   String _category = '';
   String _location = '';
   bool _featured = false;
+  bool _isSubmitting = false;
 
   String? _validateImage(String? value) {
     final image = value?.trim() ?? '';
@@ -42,38 +51,96 @@ class _GalleryFormPageState extends State<GalleryFormPage> {
     return null;
   }
 
-  void _submitForm() {
-    if (!_formKey.currentState!.validate()) return;
+  Future<void> _submitForm() async {
+    if (_isSubmitting || !_formKey.currentState!.validate()) return;
     _formKey.currentState!.save();
-    FocusScope.of(context).unfocus();
-    showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        scrollable: true,
-        title: const Text('Ringkasan Foto Gallery'),
-        content: SingleChildScrollView(
-          child: Column(
+    final item = GalleryItem(
+      title: _title,
+      year: int.parse(_year),
+      image: _image,
+      caption: _caption,
+      category: _category,
+      location: _location,
+      featured: _featured,
+    );
+    setState(() => _isSubmitting = true);
+    try {
+      if (!await ensureLoggedIn(context) || !mounted) return;
+      final token = context.read<AuthState>().token;
+      if (token == null) return;
+      final saved = await context.read<ApiClient>().createGallery(
+        item,
+        token: token,
+      );
+      if (!mounted) return;
+      FocusScope.of(context).unfocus();
+      final viewGallery = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          scrollable: true,
+          title: const Text('Foto Gallery berhasil disimpan!'),
+          content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Judul: $_title'),
-              Text('Tahun: $_year'),
-              Text('Gambar: $_image'),
-              Text('Caption: ${_caption.isEmpty ? '-' : _caption}'),
-              Text('Kategori: ${_category.isEmpty ? '-' : _category}'),
-              Text('Lokasi: ${_location.isEmpty ? '-' : _location}'),
-              Text('Featured: ${_featured ? 'Ya' : 'Tidak'}'),
+              Text('Judul: ${saved.title}'),
+              Text('Tahun: ${saved.year}'),
+              Text('Gambar: ${saved.image}'),
+              Text('Caption: ${saved.caption.isEmpty ? '-' : saved.caption}'),
+              Text(
+                'Kategori: ${saved.category.isEmpty ? '-' : saved.category}',
+              ),
+              Text('Lokasi: ${saved.location.isEmpty ? '-' : saved.location}'),
+              Text('Featured: ${saved.featured ? 'Ya' : 'Tidak'}'),
             ],
           ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('OK'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Lihat Gallery'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('OK'),
+      );
+      if (!mounted || viewGallery != true) return;
+      final navigator = Navigator.of(context);
+      if (widget.returnToList && navigator.canPop()) {
+        navigator.pop(true);
+      } else {
+        navigator.pushReplacement(
+          MaterialPageRoute(builder: (_) => const GalleryListScreen()),
+        );
+      }
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      final message = error.statusCode == 403
+          ? 'Akun ini tidak memiliki izin untuk menambah foto Gallery.'
+          : error.userMessage;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(message)));
+      if (error.statusCode == 401) {
+        context.read<AuthState>().clearSession();
+        await ensureLoggedIn(context);
+      }
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Foto gagal dikirim. Periksa koneksi lalu coba lagi.',
+            ),
           ),
-        ],
-      ),
-    );
+        );
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
   }
 
   @override
@@ -195,8 +262,8 @@ class _GalleryFormPageState extends State<GalleryFormPage> {
                     backgroundColor: Theme.of(context).colorScheme.primary,
                     foregroundColor: Colors.white,
                   ),
-                  onPressed: _submitForm,
-                  child: const Text('Simpan'),
+                  onPressed: _isSubmitting ? null : _submitForm,
+                  child: Text(_isSubmitting ? 'Mengirim...' : 'Simpan'),
                 ),
               ],
             ),

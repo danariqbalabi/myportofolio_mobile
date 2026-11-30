@@ -4,6 +4,7 @@ import 'package:myportofolio_mobile/screens/project_list_screen.dart';
 import 'package:myportofolio_mobile/screens/menu.dart';
 import 'package:myportofolio_mobile/screens/project_form.dart';
 import 'package:myportofolio_mobile/screens/gallery_form.dart';
+import 'package:myportofolio_mobile/screens/gallery_list_screen.dart';
 
 class ItemCard extends StatelessWidget {
   final ItemHomepage item;
@@ -32,6 +33,12 @@ class ItemCard extends StatelessWidget {
               MaterialPageRoute(builder: (_) => const ProjectListScreen()),
             );
           }
+          if (item.name == 'Lihat Gallery') {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const GalleryListScreen()),
+            );
+          }
           if (item.name == 'Logout') {
             await logoutWithFeedback(context);
             return;
@@ -44,6 +51,7 @@ class ItemCard extends StatelessWidget {
             );
           }
           if (item.name == 'Tambah Foto Gallery') {
+            if (!await ensureLoggedIn(context) || !context.mounted) return;
             Navigator.push(
               context,
               MaterialPageRoute(builder: (context) => const GalleryFormPage()),
