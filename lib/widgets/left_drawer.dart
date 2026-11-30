@@ -6,6 +6,7 @@ import 'package:myportofolio_mobile/screens/project_list_screen.dart';
 import 'package:myportofolio_mobile/screens/menu.dart';
 import 'package:myportofolio_mobile/screens/project_form.dart';
 import 'package:myportofolio_mobile/screens/gallery_form.dart';
+import 'package:myportofolio_mobile/screens/gallery_list_screen.dart';
 
 class LeftDrawer extends StatelessWidget {
   const LeftDrawer({super.key});
@@ -102,6 +103,17 @@ class LeftDrawer extends StatelessWidget {
                 await ensureLoggedIn(context);
               }
               if (context.mounted) Navigator.pop(context);
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.photo_library_outlined),
+            title: const Text('Lihat Gallery'),
+            onTap: () {
+              final navigator = Navigator.of(context);
+              navigator.pop();
+              navigator.pushReplacement(
+                MaterialPageRoute(builder: (_) => const GalleryListScreen()),
+              );
             },
           ),
         ],
